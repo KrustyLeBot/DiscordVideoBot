@@ -1,1 +1,44 @@
-# DiscordVideoBot
+# Discord Video Bot
+
+A small Discord bot. When someone posts a TikTok or Instagram link in a text channel, it downloads the video and
+replies with the MP4, so nobody needs the app or an account to watch it.
+
+- Works in every text channel and thread the bot can see. Private messages are ignored.
+- Videos over Discord's size limit are compressed to fit. Videos longer than 15 minutes are refused.
+- Posts with several videos: the first 4 items are looked at. Posts with only pictures are ignored.
+- A ❌ reaction means the download failed; the reason is in the container's logs.
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) does the downloads. The bot fetches its newest nightly build at startup and
+  every 24 hours, because TikTok and Instagram regularly break older versions.
+
+## Create the bot on Discord
+
+1. [Developer portal](https://discord.com/developers/applications) > **New Application**. The name cannot contain "Discord": `VideoBot` works.
+2. **Bot** tab: enable **Message Content Intent**, then **Reset Token** and keep the token for the `.env`.
+3. **OAuth2 > URL Generator**: check `bot`, then View Channels, Send Messages, Send Messages in Threads, Attach Files,
+   Read Message History and Add Reactions. Open the generated URL and pick the server.
+4. For a private channel, add the bot's role to the channel's permissions.
+
+## Deploy
+
+1. Download `docker-compose.yml` and `env.example` from the
+   [latest release](https://github.com/KrustyLeBot/DiscordVideoBot/releases/latest) into one folder.
+2. Rename `env.example` to `.env` and fill in `DISCORD_TOKEN`.
+3. `docker compose up -d`
+
+To update: `docker compose pull && docker compose up -d`.
+
+## Instagram asks for a login
+
+Instagram limits anonymous downloads. If its links often get a ❌, export the cookies of a secondary account (a browser
+extension that writes the Netscape `cookies.txt` format does it) to `config/cookies.txt`, readable by uid 1000. No
+restart needed. The account may get restricted by Instagram: do not use your main one.
+
+## Development
+
+Every push to `main` runs the tests, publishes `ghcr.io/krustylebot/discordvideobot` (`latest` and the build number)
+and creates a release. Locally, with ffmpeg installed:
+
+```bash
+pip install -r requirements.txt -r tests/requirements.txt
+python -m pytest
+```

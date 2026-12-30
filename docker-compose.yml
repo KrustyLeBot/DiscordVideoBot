@@ -1,0 +1,21 @@
+# Discord Video Bot. Put this file next to a `.env` made from env.example, then: docker compose up -d
+# The bot only makes outgoing connections: no port to open.
+services:
+  discordvideobot:
+    image: ghcr.io/krustylebot/discordvideobot:latest
+    container_name: discordvideobot
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      TZ: Europe/Paris
+    volumes:
+      # Optional: cookies.txt of an Instagram account, see the README
+      - ./config:/config:ro
+    security_opt: [ "no-new-privileges:true" ]
+    cap_drop: [ ALL ]
+    pids_limit: 256
+    mem_limit: 1g
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

@@ -29,9 +29,14 @@ To update: `docker compose pull && docker compose up -d`.
 
 ## Instagram asks for a login
 
-Instagram limits anonymous downloads. If its links often get a ❌, export the cookies of a secondary account (a browser
-extension that writes the Netscape `cookies.txt` format does it) to `config/cookies.txt`, readable by uid 1000. No
-restart needed. The account may get restricted by Instagram: do not use your main one.
+Instagram limits anonymous downloads. If its links often get a ❌, use the cookies of a secondary account:
+
+1. Create a `config` folder next to `docker-compose.yml`.
+2. Export the cookies to `config/cookies.txt`, readable by uid 1000. A browser extension that writes the Netscape
+   `cookies.txt` format does it.
+3. Uncomment the `volumes` lines in `docker-compose.yml`, then `docker compose up -d`.
+
+Later changes to the file need no restart. The account may get restricted by Instagram: do not use your main one.
 
 ## Development
 

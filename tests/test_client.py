@@ -10,7 +10,7 @@ import pytest
 from bot import client as client_module
 from bot.client import FALLBACK_LIMIT, VideoBot
 from bot.downloader import Downloader, NoVideo
-from bot.process import CommandError
+from bot.process import CommandError, stop
 
 LINK = "https://vm.tiktok.com/abc"
 
@@ -32,7 +32,7 @@ def deliver(monkeypatch, msg, **download):
         limits.append(limit)
         return video
 
-    async def fake_download(link, folder):
+    async def fake_download(link, folder, limit):
         if "side_effect" in download:
             raise download["side_effect"]
         videos = [folder / f"{n}.mp4" for n in range(download.get("count", 1))]
@@ -73,10 +73,27 @@ def test_failure_gets_a_reaction(monkeypatch):
     msg.add_reaction.assert_awaited_once_with("❌")
 
 
-def test_pictures_are_ignored_silently(monkeypatch):
-    msg = message()
-    deliver(monkeypatch, msg, side_effect=NoVideo())
+def test_instagram_pictures_are_ignored_silently(monkeypatch):
+    msg = message("https://www.instagram.com/p/abc")
+    deliver(monkeypatch, msg, side_effect=NoVideo("x"))
     msg.reply.assert_not_awaited()
+    msg.add_reaction.assert_not_awaited()
+
+
+def test_tiktok_photos_become_a_video(monkeypatch):
+    msg = message()
+    photos = AsyncMock(return_value=(["photo"], "music"))
+
+    async def slideshow(pictures, music, target, limit):
+        assert (pictures, music) == (["photo"], "music")
+        target.write_bytes(b"x")
+        return target
+
+    monkeypatch.setattr(Downloader, "photos", photos)
+    monkeypatch.setattr(client_module, "slideshow", slideshow)
+    deliver(monkeypatch, msg, side_effect=NoVideo("https://www.tiktok.com/@a/photo/1"))
+    assert photos.await_args.args[0] == "https://www.tiktok.com/@a/photo/1"
+    assert msg.reply.await_args.kwargs["file"].filename == "tiktok.mp4"
     msg.add_reaction.assert_not_awaited()
 
 
@@ -89,12 +106,43 @@ def test_refused_size_is_retried_smaller(monkeypatch):
     msg.add_reaction.assert_not_awaited()
 
 
-@pytest.mark.parametrize("stderr, expected", [
-    ("ERROR: [Instagram] A: There is no video in this post", NoVideo),
-    ("ERROR: Unsupported URL: https://www.tiktok.com/@a/photo/1?_r=1", NoVideo),
-    ("ERROR: [TikTok] 1: Your IP address is blocked from accessing this post", CommandError),
+PHOTOS = "https://www.tiktok.com/@a/photo/1"
+
+
+@pytest.mark.parametrize("stderr, link", [
+    ("ERROR: [Instagram] A: There is no video in this post", LINK),
+    (f"ERROR: Unsupported URL: {PHOTOS}?_r=1", PHOTOS),
+    (f"ERROR: No suitable extractor found for URL {PHOTOS}?_r=1", PHOTOS),
+    ("ERROR: [TikTok] 1: Requested format is not available. Use --list-formats", LINK),
 ])
-def test_yt_dlp_errors(monkeypatch, tmp_path, stderr, expected):
-    monkeypatch.setattr("bot.downloader.run", AsyncMock(return_value=(1, "", stderr)))
-    with pytest.raises(expected):
-        asyncio.run(Downloader().download(LINK, tmp_path))
+def test_posts_without_video(monkeypatch, tmp_path, stderr, link):
+    monkeypatch.setattr(Downloader, "_yt_dlp", AsyncMock(return_value=(1, "", stderr)))
+    with pytest.raises(NoVideo) as caught:
+        asyncio.run(Downloader().download(LINK, tmp_path, 1000))
+    assert caught.value.link == link
+
+
+def test_photo_links_skip_yt_dlp(tmp_path):
+    with pytest.raises(NoVideo):
+        asyncio.run(Downloader().download(PHOTOS, tmp_path, 1000))
+
+
+def test_other_errors(monkeypatch, tmp_path):
+    error = "ERROR: [TikTok] 1: Your IP address is blocked from accessing this post"
+    monkeypatch.setattr(Downloader, "_yt_dlp", AsyncMock(return_value=(1, "", error)))
+    with pytest.raises(CommandError, match="blocked"):
+        asyncio.run(Downloader().download(LINK, tmp_path, 1000))
+
+
+def test_yt_dlp_is_loaded_ahead():
+    async def scenario():
+        downloader = Downloader()
+        results = [await downloader._yt_dlp("--version", timeout=60)]
+        waiting = downloader._warm
+        results.append(await downloader._yt_dlp("--version", timeout=60))
+        assert waiting.returncode == 0 and downloader._warm is not waiting
+        await stop(downloader._warm)
+        return results
+
+    first, second = asyncio.run(scenario())
+    assert first == second and first[0] == 0 and first[1].startswith("20")

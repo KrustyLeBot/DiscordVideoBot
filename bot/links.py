@@ -4,7 +4,7 @@ import re
 _LINK = re.compile(
     r"""https?://(?:
         (?P<tiktok_short>(?:vm|vt)\.tiktok\.com/\w+)
-      | (?:www\.|m\.)?(?P<tiktok>tiktok\.com/(?:t/\w+|@[\w.-]*/video/\d+))
+      | (?:www\.|m\.)?(?P<tiktok>tiktok\.com/(?:t/\w+|@[\w.-]*/(?:video|photo)/\d+))
       | (?:www\.|m\.)?(?P<instagram>instagram\.com/
             (?:share/(?:reel/|p/)?[\w-]+|(?:[\w.]+/)?(?:p|tv|reels?)/(?!audio/)[\w-]+))
     )""",

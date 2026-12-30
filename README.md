@@ -4,11 +4,16 @@ A small Discord bot. When someone posts a TikTok or Instagram link in a text cha
 replies with the MP4, so nobody needs the app or an account to watch it.
 
 - Works in every text channel and thread the bot can see. Private messages are ignored.
-- Videos over Discord's size limit are compressed to fit. Videos longer than 15 minutes are refused.
-- Posts with several videos: the first 4 items are looked at. Posts with only pictures are ignored.
+- TikTok photo posts become an MP4: 3 seconds per photo, with the post's music. Instagram posts with only pictures are
+  ignored.
+- The best version under Discord's size limit is picked. When there is none, the video is compressed, which is slower.
+  Videos longer than 15 minutes are refused.
+- Posts with several videos: the first 4 items are looked at.
 - A ❌ reaction means the download failed; the reason is in the container's logs.
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) does the downloads. The bot fetches its newest nightly build at startup and
-  every 24 hours, because TikTok and Instagram regularly break older versions.
+  every 24 hours, because TikTok and Instagram regularly break older versions. The photos come from
+  [gallery-dl](https://github.com/mikf/gallery-dl), updated the same way.
+- The logs give the time spent on each step of every post.
 
 ## Create the bot on Discord
 

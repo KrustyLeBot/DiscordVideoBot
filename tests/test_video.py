@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 from bot.process import CommandError, run
-from bot.video import _plays_in_discord, _probe, fit
+from bot.video import _plays_in_discord, _probe, fit, slideshow
 
 
 def clip(path, seconds, *codec, size="720x1280"):
@@ -47,3 +47,22 @@ def test_child_never_sees_the_token_and_timeouts_kill(monkeypatch):
     assert "secret" not in asyncio.run(run("env", timeout=5))[1]
     with pytest.raises(CommandError, match="timed out"):
         asyncio.run(run("sleep", "30", timeout=0.2))
+
+
+def photo(path, size):
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=s={size}", "-frames:v", "1", str(path)],
+                   check=True)
+    return path
+
+
+@pytest.mark.parametrize("names, seconds", [(["a.jpg"], 10), (["a.jpg", "b.webp", "c.png", "d.jpg"], 12)])
+@pytest.mark.parametrize("with_music", [True, False])
+def test_slideshow(tmp_path, names, seconds, with_music):
+    photos = [photo(tmp_path / name, size) for name, size in zip(names, ["1080x1440", "601x333", "900x1600", "50x50"])]
+    music = tmp_path / "m.mp3"  # shorter than the slideshow: it loops
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=2", str(music)], check=True)
+    result = asyncio.run(slideshow(photos, music if with_music else None, tmp_path / "out.mp4", 10_000_000))
+    info = asyncio.run(_probe(result))
+    assert _plays_in_discord(info)
+    assert [s["codec_type"] for s in info["streams"]] == ["video", "audio"][:1 + with_music]
+    assert float(info["format"]["duration"]) == pytest.approx(seconds, abs=0.3)

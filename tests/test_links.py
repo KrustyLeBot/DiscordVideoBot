@@ -8,6 +8,7 @@ from bot.links import find_links
     ("look <https://vt.tiktok.com/ZSe4FqkKd> lol", "https://vt.tiktok.com/ZSe4FqkKd"),
     ("https://tiktok.com/t/ZTRC5xgJp", "https://www.tiktok.com/t/ZTRC5xgJp"),
     ("https://m.tiktok.com/@a.b-c/video/123?is_from_webapp=1", "https://www.tiktok.com/@a.b-c/video/123"),
+    ("https://www.tiktok.com/@a/photo/123?lang=fr", "https://www.tiktok.com/@a/photo/123"),
     ("||https://www.instagram.com/reel/Ab_c-1/?igsh=xyz||", "https://www.instagram.com/reel/Ab_c-1"),
     ("https://instagram.com/some.one/reel/Abc/", "https://www.instagram.com/some.one/reel/Abc"),
     ("https://www.instagram.com/p/Abc", "https://www.instagram.com/p/Abc"),
@@ -20,7 +21,6 @@ def test_post_links(text, expected):
 @pytest.mark.parametrize("text", [
     "no link here",
     "https://www.tiktok.com/@someone",
-    "https://www.tiktok.com/@someone/photo/123",
     "https://www.instagram.com/someone/",
     "https://www.instagram.com/reels/audio/123/",
     "https://www.youtube.com/shorts/abc",

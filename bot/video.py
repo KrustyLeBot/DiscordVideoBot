@@ -27,7 +27,8 @@ async def _ffmpeg(*args: str, timeout: float) -> None:
 
 async def _probe(path: Path) -> dict:
     code, out, err = await run(
-        "ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,codec_name,pix_fmt",
+        "ffprobe", "-v", "error",
+        "-show_entries", "format=duration:stream=codec_type,codec_name,codec_tag_string,pix_fmt",
         "-of", "json", str(path), timeout=30)
     if code:
         raise CommandError(f"ffprobe: {err.strip()[-300:]}")
@@ -35,8 +36,10 @@ async def _probe(path: Path) -> dict:
 
 
 def _plays_in_discord(info: dict) -> bool:
+    # Apple devices only play H.265 when it is tagged hvc1
     return all(
-        (s["codec_name"] == "h264" and s.get("pix_fmt") in ("yuv420p", "yuvj420p"))
+        ((s["codec_name"] == "h264" or (s["codec_name"], s.get("codec_tag_string")) == ("hevc", "hvc1"))
+         and s.get("pix_fmt") in ("yuv420p", "yuvj420p"))
         if s["codec_type"] == "video" else s["codec_name"] in ("aac", "mp3")
         for s in info["streams"] if s["codec_type"] in ("video", "audio")
     )

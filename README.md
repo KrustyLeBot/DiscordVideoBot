@@ -6,7 +6,8 @@ replies with the MP4, so nobody needs the app or an account to watch it.
 - Works in every text channel and thread the bot can see. Private messages are ignored.
 - TikTok photo posts become an MP4: 3 seconds per photo, with the post's music. Instagram posts with only pictures are
   ignored.
-- The best version under Discord's size limit is picked. When there is none, the video is compressed, which is slower.
+- The best H.264 version under Discord's size limit is picked, or else the best H.265 one, which a few devices cannot
+  play. When there is none, the video is compressed, which is slower.
   Videos longer than 15 minutes are refused.
 - Posts with several videos: the first 4 items are looked at.
 - A ❌ reaction means the download failed; the reason is in the container's logs.

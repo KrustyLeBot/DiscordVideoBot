@@ -100,15 +100,17 @@ class Downloader:
             raise NoVideo(link)
         # Compressing is by far the slowest step: a smaller version made by the site beats the best one
         # (TikTok gives exact sizes, Instagram only bitrates, which yt-dlp turns into an approximate size)
-        h264 = "[vcodec~='^(avc|h264)']"
-        under = [f"{h264}[{size}<{limit * 95 // 100}]" for size in ("filesize", "filesize_approx")]
+        # H.264 plays everywhere in Discord. H.265 plays in the app too, except on a few devices: it only comes
+        # before compressing, which takes 30 s or more on a small CPU
+        under = [f"[vcodec~='^({codec})'][{size}<{limit * 95 // 100}]"
+                 for codec in ("avc|h264", "hvc|hev|h265") for size in ("filesize", "filesize_approx")]
         formats = "/".join([f"bv*{fits}+ba/b{fits}" for fits in under] + ["bv*+ba/b[vcodec!=?none]"])
         args = [
             "--no-config", "--no-progress", "--no-cache-dir",
             "--use-extractors", "Instagram,generic" if is_instagram(link) else "TikTok,vm.tiktok",
             "--playlist-items", f"1:{MAX_VIDEOS}",
             "--match-filters", f"duration <=? {MAX_DURATION}", "--max-filesize", MAX_SOURCE,
-            # H.264 plays everywhere in Discord; yt-dlp would rather pick H.265
+            # yt-dlp would rather pick H.265
             "--format", formats, "--format-sort", "vcodec:h264,res:1080",
             "--merge-output-format", "mp4", "--remux-video", "mp4",
             "--socket-timeout", "20", "--retries", "3",

@@ -20,6 +20,12 @@ def test_good_video_is_left_alone(tmp_path):
     assert asyncio.run(fit(video, 50_000_000)) == video
 
 
+def test_h265_is_left_alone_when_apple_can_play_it(tmp_path):
+    video = clip(tmp_path / "a.mp4", 1, "-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=none",
+                 "-tag:v", "hvc1")
+    assert asyncio.run(fit(video, 50_000_000)) == video
+
+
 def test_big_video_is_compressed_under_the_limit(tmp_path):
     video = clip(tmp_path / "a.mp4", 8, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20")
     limit = 1_000_000
